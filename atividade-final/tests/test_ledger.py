@@ -1,7 +1,10 @@
 from datetime import date
 from decimal import Decimal
+
 import pytest
+
 from src.ledger import AccountLedger, Entry, LimiteMensalExcedidoError
+from src.strategies import NoDiscountStrategy, TieredCashbackStrategy
 
 
 def test_entry_com_valor_zero_gera_erro():
@@ -62,3 +65,32 @@ def test_despesa_invalida_nao_altera_o_total():
     with pytest.raises(ValueError):
         ledger.registrar_despesa("abc", "erro", date(2026, 12, 1))
     assert ledger.total_do_mes(2026, 12) == Decimal("0")
+
+
+def test_estorno_libera_o_limite_do_mes():
+    ledger = AccountLedger(limite_mensal="100")
+    entry = ledger.registrar_despesa("100", "aluguel", date(2026, 12, 1))
+    ledger.estornar(entry)
+    assert ledger.total_do_mes(2026, 12) == Decimal("0")
+    ledger.registrar_despesa("100", "aluguel corrigido", date(2026, 12, 2))
+
+
+def test_estornar_lancamento_inexistente_gera_erro():
+    ledger = AccountLedger()
+    with pytest.raises(ValueError):
+        ledger.estornar(Entry("50", "nunca registrado", date(2026, 12, 1)))
+
+
+def test_troca_de_estrategia_no_mesmo_ledger():
+    ledger = AccountLedger(estrategia=NoDiscountStrategy())
+    antes = ledger.registrar_despesa("200", "mercado", date(2026, 12, 1))
+    ledger.estrategia = TieredCashbackStrategy()
+    depois = ledger.registrar_despesa("200", "mercado", date(2026, 12, 2))
+    assert antes.beneficio == Decimal("0.00")
+    assert depois.beneficio == Decimal("4.00")
+
+
+def test_cashback_de_um_centavo_arredonda_para_zero():
+    ledger = AccountLedger(estrategia=TieredCashbackStrategy())
+    entry = ledger.registrar_despesa("0.01", "bala", date(2026, 12, 1))
+    assert entry.beneficio == Decimal("0.00")

@@ -53,3 +53,7 @@ class AccountLedger:
                 f"Limite mensal de R$ {self.limite_mensal} excedido.")
         self.repositorio.adicionar(entry)
         return entry
+
+    def estornar(self, entry):
+        if not self.repositorio.remover(entry):
+            raise ValueError("Lançamento não encontrado para estorno.")

@@ -14,6 +14,9 @@ class EntryRepository(ABC):
     def adicionar(self, entry: Entry) -> None: ...
 
     @abstractmethod
+    def remover(self, entry: Entry) -> bool: ...
+
+    @abstractmethod
     def total_do_mes(self, ano: int, mes: int) -> Decimal: ...
 
     @abstractmethod
@@ -26,6 +29,12 @@ class InMemoryEntryRepository(EntryRepository):
 
     def adicionar(self, entry):
         self._entries.append(entry)
+
+    def remover(self, entry):
+        if entry in self._entries:
+            self._entries.remove(entry)
+            return True
+        return False
 
     def total_do_mes(self, ano, mes):
         return sum((e.valor for e in self._entries
@@ -61,6 +70,16 @@ class PostgresEntryRepository(EntryRepository):
                 "INSERT INTO lancamentos (valor, descricao, data, beneficio) "
                 "VALUES (%s, %s, %s, %s)",
                 (entry.valor, entry.descricao, entry.data, entry.beneficio))
+
+    def remover(self, entry):
+        with self._conectar() as conn:
+            cursor = conn.execute(
+                "DELETE FROM lancamentos WHERE id = ("
+                "  SELECT id FROM lancamentos"
+                "  WHERE valor = %s AND descricao = %s AND data = %s"
+                "  ORDER BY id DESC LIMIT 1)",
+                (entry.valor, entry.descricao, entry.data))
+            return cursor.rowcount == 1
 
     def total_do_mes(self, ano, mes):
         with self._conectar() as conn:

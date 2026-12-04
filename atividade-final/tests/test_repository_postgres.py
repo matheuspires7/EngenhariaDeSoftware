@@ -44,3 +44,10 @@ def test_despesa_recusada_nao_vai_para_o_banco(repo):
     with pytest.raises(LimiteMensalExcedidoError):
         ledger.registrar_despesa("30", "cinema", date(2026, 12, 2))
     assert len(repo.listar()) == 1
+
+
+def test_estorno_remove_do_banco(repo):
+    ledger = AccountLedger(repositorio=repo)
+    entry = ledger.registrar_despesa("60", "cinema", date(2026, 12, 1))
+    ledger.estornar(entry)
+    assert repo.listar() == []
