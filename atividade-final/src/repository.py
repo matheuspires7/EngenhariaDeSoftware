@@ -4,7 +4,7 @@ from decimal import Decimal
 
 import psycopg
 
-from src.ledger import Entry
+from src.entry import Entry
 
 
 class EntryRepository(ABC):
