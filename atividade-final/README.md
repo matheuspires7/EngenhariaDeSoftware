@@ -50,6 +50,7 @@ Cenários de borda:
 3. Valor com mais de 2 casas decimais (`10.005`) é recusado, porque o banco arredondava para `10.01`.
 4. Despesa de R$ 0,01 gera cashback de R$ 0,00.
 5. O limite reinicia na virada do mês.
+6. Limite mensal zero, negativo ou que não é número gera `ValueError` ao criar o `AccountLedger`.
 
 ---
 
@@ -64,5 +65,5 @@ Cenários de borda:
   docker compose up -d
   python -m pytest -v
   ```
-  O PostgreSQL do Docker roda na porta `5433`, porque a 5432 já estava ocupada por um PostgreSQL instalado na máquina. Sem o banco, os testes de integração são pulados e o resto roda normal.
+  O PostgreSQL do Docker roda na porta `5433`, porque a 5432 já estava ocupada por um PostgreSQL instalado na máquina. Na primeira vez, espere alguns segundos depois do `docker compose up -d` para o banco terminar de subir antes de rodar os testes. Sem o banco, os testes de integração são pulados e o resto roda normal.
 - **Maior bug ou dúvida resolvida por você na implementação:** Testando valores com mais de duas casas decimais, percebi que uma despesa de `10.005` ficava como 10.005 no repositório em memória, mas virava 10.01 no PostgreSQL, porque a coluna é `NUMERIC(12, 2)` e o banco arredonda sozinho. Ou seja, o mesmo código dava totais diferentes dependendo do repositório usado. Resolvi validando no próprio `Entry`: valores com mais de 2 casas são recusados com `ValueError`, então nenhum valor chega ao banco para ser arredondado. Na mesma correção, passei a converter o valor dentro do `Entry`, porque textos como `"abc"` e `"NaN"` geravam `InvalidOperation` em vez de `ValueError`.
