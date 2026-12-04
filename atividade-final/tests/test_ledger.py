@@ -39,3 +39,26 @@ def test_limite_reinicia_na_virada_do_mes():
     ledger.registrar_despesa("100", "novembro", date(2026, 11, 30))
     ledger.registrar_despesa("100", "dezembro", date(2026, 12, 1))
     assert ledger.total_do_mes(2026, 12) == Decimal("100")
+
+
+@pytest.mark.parametrize("valor", ["abc", "NaN", "Infinity"])
+def test_valor_que_nao_e_numero_finito_gera_value_error(valor):
+    with pytest.raises(ValueError):
+        Entry(valor, "inválido")
+
+
+def test_valor_com_mais_de_duas_casas_e_recusado():
+    with pytest.raises(ValueError):
+        Entry("10.005", "café")
+
+
+def test_valor_com_duas_casas_e_aceito_e_vira_decimal():
+    entry = Entry("10.50", "café")
+    assert entry.valor == Decimal("10.50")
+
+
+def test_despesa_invalida_nao_altera_o_total():
+    ledger = AccountLedger(limite_mensal="100")
+    with pytest.raises(ValueError):
+        ledger.registrar_despesa("abc", "erro", date(2026, 12, 1))
+    assert ledger.total_do_mes(2026, 12) == Decimal("0")

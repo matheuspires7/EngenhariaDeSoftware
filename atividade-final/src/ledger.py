@@ -1,6 +1,6 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from src.strategies import NoDiscountStrategy
 
@@ -19,8 +19,17 @@ class Entry:
     beneficio: Decimal = Decimal("0.00")
 
     def __post_init__(self):
-        if self.valor <= 0:
+        try:
+            valor = Decimal(str(self.valor))
+        except InvalidOperation:
+            raise ValueError("O valor da despesa precisa ser um número.")
+        if not valor.is_finite():
+            raise ValueError("O valor da despesa precisa ser um número finito.")
+        if valor <= 0:
             raise ValueError("O valor da despesa deve ser maior que zero.")
+        if valor.as_tuple().exponent < -2:
+            raise ValueError("O valor da despesa pode ter no máximo 2 casas decimais.")
+        object.__setattr__(self, "valor", valor)
 
 
 class AccountLedger:
@@ -36,9 +45,8 @@ class AccountLedger:
         return self.repositorio.total_do_mes(ano, mes)
 
     def registrar_despesa(self, valor, descricao, data=None):
-        valor = Decimal(valor)
-        entry = Entry(valor, descricao, data or date.today(),
-                      beneficio=self.estrategia.calcular(valor))
+        entry = Entry(valor, descricao, data or date.today())
+        entry = replace(entry, beneficio=self.estrategia.calcular(entry.valor))
         total = self.total_do_mes(entry.data.year, entry.data.month)
         if total + entry.valor > self.limite_mensal:
             raise LimiteMensalExcedidoError(
