@@ -94,3 +94,9 @@ def test_cashback_de_um_centavo_arredonda_para_zero():
     ledger = AccountLedger(estrategia=TieredCashbackStrategy())
     entry = ledger.registrar_despesa("0.01", "bala", date(2026, 12, 1))
     assert entry.beneficio == Decimal("0.00")
+
+
+@pytest.mark.parametrize("limite", ["0", "-100", "abc"])
+def test_limite_mensal_invalido_gera_erro(limite):
+    with pytest.raises(ValueError):
+        AccountLedger(limite_mensal=limite)

@@ -1,6 +1,6 @@
 from dataclasses import replace
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from src.entry import Entry
 from src.repository import InMemoryEntryRepository
@@ -16,7 +16,13 @@ class LimiteMensalExcedidoError(ValueError):
 class AccountLedger:
     def __init__(self, limite_mensal=LIMITE_MENSAL_PADRAO, estrategia=None,
                  repositorio=None):
-        self.limite_mensal = Decimal(limite_mensal)
+        try:
+            limite = Decimal(str(limite_mensal))
+        except InvalidOperation:
+            raise ValueError("O limite mensal precisa ser um número.")
+        if not limite.is_finite() or limite <= 0:
+            raise ValueError("O limite mensal deve ser maior que zero.")
+        self.limite_mensal = limite
         self.estrategia = estrategia or NoDiscountStrategy()
         self.repositorio = repositorio or InMemoryEntryRepository()
 
