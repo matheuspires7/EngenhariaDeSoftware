@@ -24,14 +24,16 @@ class Entry:
 
 
 class AccountLedger:
-    def __init__(self, limite_mensal=LIMITE_MENSAL_PADRAO, estrategia=None):
+    def __init__(self, limite_mensal=LIMITE_MENSAL_PADRAO, estrategia=None,
+                 repositorio=None):
+        from src.repository import InMemoryEntryRepository
+
         self.limite_mensal = Decimal(limite_mensal)
         self.estrategia = estrategia or NoDiscountStrategy()
-        self._lancamentos = []
+        self.repositorio = repositorio or InMemoryEntryRepository()
 
     def total_do_mes(self, ano, mes):
-        return sum((e.valor for e in self._lancamentos
-                    if e.data.year == ano and e.data.month == mes), Decimal("0"))
+        return self.repositorio.total_do_mes(ano, mes)
 
     def registrar_despesa(self, valor, descricao, data=None):
         valor = Decimal(valor)
@@ -41,5 +43,5 @@ class AccountLedger:
         if total + entry.valor > self.limite_mensal:
             raise LimiteMensalExcedidoError(
                 f"Limite mensal de R$ {self.limite_mensal} excedido.")
-        self._lancamentos.append(entry)
+        self.repositorio.adicionar(entry)
         return entry
